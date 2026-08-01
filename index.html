@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STOKA — Sistem Pengelolaan Stok Barang Toko ATK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF7F0;
+    --paper:#FFFFFF;
+    --ink:#1E2749;
+    --ink-2:#2A3563;
+    --sidebar-text:#B9C1E0;
+    --sidebar-text-active:#FFFFFF;
+    --accent:#E08A2C;
+    --accent-dark:#B96F1B;
+    --accent-soft:#FBEBD6;
+    --green:#16A34A;
+    --green-soft:#E7F6EC;
+    --red:#DC2626;
+    --red-soft:#FCEAEA;
+    --text:#22262F;
+    --text-muted:#6E7280;
+    --border:#E9E3D6;
+    --radius:14px;
+    --shadow: 0 1px 2px rgba(30,39,73,.05), 0 6px 20px rgba(30,39,73,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter', sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.brand{font-family:'Sora', sans-serif;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+
+  /* ---------- Ruler-tick signature divider ---------- */
+  .ruler{
+    height:6px;
+    margin:10px 0 22px;
+    background-image: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 10px);
+    background-position:left center;
+    background-repeat:no-repeat;
+    background-size:100% 2px;
+    opacity:.55;
+    border-radius:2px;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:248px;
+    background:var(--ink);
+    color:var(--sidebar-text);
+    flex-shrink:0;
+    padding:26px 16px;
+    display:flex;
+    flex-direction:column;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    color:#fff; font-size:19px; font-weight:700;
+    padding:0 8px 26px;
+    letter-spacing:.3px;
+  }
+  .brand .logo{
+    width:34px; height:34px; border-radius:9px;
+    background:linear-gradient(145deg, var(--accent), var(--accent-dark));
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; font-weight:800; color:#1E2749;
+  }
+  .brand small{display:block; font-family:'Inter'; font-weight:500; font-size:11px; color:var(--sidebar-text); opacity:.7; margin-top:1px;}
+  nav{display:flex; flex-direction:column; gap:2px; margin-top:6px;}
+  .nav-item{
+    display:flex; align-items:center; gap:12px;
+    padding:11px 12px; border-radius:10px;
+    color:var(--sidebar-text); text-decoration:none;
+    font-size:14px; font-weight:500; cursor:pointer;
+    transition:background .15s, color .15s;
+    border:none; background:none; width:100%; text-align:left;
+  }
+  .nav-item .num{
+    font-family:'JetBrains Mono'; font-size:11px; opacity:.6; width:16px;
+  }
+  .nav-item:hover{background:var(--ink-2); color:#fff;}
+  .nav-item.active{background:var(--ink-2); color:var(--sidebar-text-active); box-shadow:inset 3px 0 0 var(--accent);}
+  .sidebar-foot{
+    margin-top:auto; padding:14px 12px; border-top:1px solid rgba(255,255,255,.08);
+    font-size:11.5px; color:var(--sidebar-text); opacity:.6; line-height:1.5;
+  }
+
+  /* ---------- Main ---------- */
+  main{flex:1; padding:32px 40px 60px; max-width:1240px;}
+  .topbar{display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:4px;}
+  .page-title{font-size:26px; font-weight:700; color:var(--ink);}
+  .page-sub{color:var(--text-muted); font-size:13.5px; margin-top:4px;}
+  .badge-live{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--green-soft); color:var(--green);
+    font-size:12.5px; font-weight:600; padding:8px 14px; border-radius:999px;
+    white-space:nowrap;
+  }
+  .badge-live .dot{width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.8s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.5);}70%{box-shadow:0 0 0 7px rgba(22,163,74,0);}100%{box-shadow:0 0 0 0 rgba(22,163,74,0);}}
+
+  .view{display:none; animation:fade .25s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---------- Cards ---------- */
+  .cards{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:30px;}
+  .card{
+    background:var(--paper); border-radius:var(--radius); padding:22px 22px 20px;
+    box-shadow:var(--shadow); border-left:4px solid var(--border);
+  }
+  .card.accent-green{border-left-color:var(--green);}
+  .card.accent-red{border-left-color:var(--red);}
+  .card.accent-ink{border-left-color:var(--ink);}
+  .card .label{font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--text-muted); text-transform:uppercase;}
+  .card .value{font-size:32px; font-weight:800; margin-top:10px; color:var(--ink);}
+  .card.accent-green .value{color:var(--green);}
+  .card.accent-red .value{color:var(--red);}
+  .card .value .unit{font-size:14px; font-weight:600; color:var(--text-muted); margin-left:6px;}
+  .card .hint{font-size:12px; color:var(--text-muted); margin-top:6px;}
+
+  /* ---------- Panels / tables ---------- */
+  .panel{background:var(--paper); border-radius:var(--radius); box-shadow:var(--shadow); padding:24px 24px 8px; margin-bottom:24px;}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; flex-wrap:wrap; gap:10px;}
+  .panel-head h2{font-size:16.5px; font-weight:700; color:var(--ink);}
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  thead th{
+    text-align:left; font-size:11px; font-weight:700; letter-spacing:.05em;
+    color:var(--text-muted); text-transform:uppercase; padding:10px 12px; border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:13px 12px; border-bottom:1px solid var(--border); color:var(--text);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#FBFAF6;}
+  td.num, th.num{text-align:right;}
+  .pill{display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700;}
+  .pill-masuk{background:var(--green-soft); color:var(--green);}
+  .pill-keluar{background:var(--accent-soft); color:var(--accent-dark);}
+  .pill-low{background:var(--red-soft); color:var(--red);}
+  .pill-ok{background:var(--green-soft); color:var(--green);}
+  .id-tag{font-family:'JetBrains Mono'; font-size:12px; background:#F1EEE4; padding:3px 8px; border-radius:6px; color:var(--ink);}
+
+  /* ---------- Tabs ---------- */
+  .tabs{display:flex; gap:6px; margin:18px 0 18px; border-bottom:1px solid var(--border); flex-wrap:wrap;}
+  .tab{padding:9px 16px; font-size:13.5px; font-weight:600; color:var(--text-muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;}
+  .tab.active{color:var(--ink); border-bottom-color:var(--accent);}
+
+  /* ---------- Forms/buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--ink); color:#fff; border:none; padding:10px 16px;
+    border-radius:9px; font-size:13.5px; font-weight:600; cursor:pointer; font-family:'Inter';
+    transition:transform .1s, background .15s;
+  }
+  .btn:hover{background:var(--ink-2);}
+  .btn:active{transform:scale(.97);}
+  .btn.accent{background:var(--accent); color:#2A1B04;}
+  .btn.accent:hover{background:var(--accent-dark); color:#fff;}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--border);}
+  .btn.ghost:hover{background:#F3F0E8;}
+  .btn.danger{background:var(--red-soft); color:var(--red);}
+  .btn.sm{padding:6px 11px; font-size:12px; border-radius:7px;}
+
+  .form-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:16px 0 20px;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:12px; font-weight:600; color:var(--text-muted);}
+  .field select, .field input{
+    padding:10px 12px; border:1px solid var(--border); border-radius:9px; font-size:13.5px;
+    font-family:'Inter'; background:#FDFCF9; color:var(--text);
+  }
+  .field select:focus, .field input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);}
+  .form-actions{display:flex; gap:10px; margin-top:2px; padding-bottom:22px;}
+
+  .empty{padding:34px 10px; text-align:center; color:var(--text-muted); font-size:13.5px;}
+  .toast{
+    position:fixed; bottom:22px; right:22px; background:var(--ink); color:#fff;
+    padding:13px 18px; border-radius:10px; font-size:13.5px; font-weight:600;
+    box-shadow:var(--shadow); opacity:0; transform:translateY(10px); transition:.25s; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+  .row-actions{display:flex; gap:6px;}
+  .section-note{font-size:12.5px; color:var(--text-muted); margin:-4px 0 16px;}
+  ::selection{background:var(--accent-soft);}
+  @media (max-width:960px){
+    .cards{grid-template-columns:1fr;}
+    .form-grid{grid-template-columns:1fr;}
+    .sidebar{width:76px; padding:20px 10px;}
+    .brand span, .brand small, .nav-item span.label-text{display:none;}
+    main{padding:22px;}
+  }
+
+  /* ---------- Auth / Login ---------- */
+  body:not(.authed) .sidebar, body:not(.authed) main{display:none;}
+  .login-overlay{
+    display:none; position:fixed; inset:0; z-index:100;
+    align-items:center; justify-content:center;
+    background:radial-gradient(circle at 20% 20%, #2A3563 0%, var(--ink) 55%, #141a33 100%);
+    padding:20px;
+  }
+  body:not(.authed) .login-overlay{display:flex;}
+  .login-card{
+    width:100%; max-width:420px; background:var(--paper); border-radius:18px;
+    padding:34px 32px 28px; box-shadow:0 20px 60px rgba(10,14,30,.35);
+  }
+  .login-brand{display:flex; align-items:center; gap:12px;}
+  .login-brand .logo{
+    width:42px; height:42px; border-radius:11px;
+    background:linear-gradient(145deg, var(--accent), var(--accent-dark));
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px; font-weight:800; color:#1E2749; font-family:'Sora', sans-serif;
+    flex-shrink:0;
+  }
+  .login-title{font-family:'Sora', sans-serif; font-weight:700; font-size:19px; color:var(--ink);}
+  .login-sub{font-size:12px; color:var(--text-muted); margin-top:1px;}
+  .login-heading{font-family:'Sora', sans-serif; font-weight:700; font-size:17px; color:var(--ink); margin-top:6px;}
+  .login-desc{font-size:12.5px; color:var(--text-muted); margin:4px 0 16px; line-height:1.5;}
+  .login-error{
+    background:var(--red-soft); color:var(--red); font-size:12.5px; font-weight:600;
+    padding:10px 12px; border-radius:9px; margin-bottom:14px;
+  }
+  #form-login .field{margin-bottom:0;}
+  .login-switch{
+    text-align:center; font-size:12.5px; color:var(--text-muted); margin-top:16px;
+  }
+  .login-switch a{color:var(--accent-dark); font-weight:600; text-decoration:none; cursor:pointer;}
+  .login-switch a:hover{text-decoration:underline;}
+  .login-view{display:none;}
+  .login-view.active{display:block;}
+  .login-success{
+    background:var(--green-soft); color:var(--green); font-size:12.5px; font-weight:600;
+    padding:10px 12px; border-radius:9px; margin-bottom:14px;
+  }
+  .login-hint{
+    margin-top:18px; background:var(--accent-soft); color:var(--accent-dark);
+    font-size:11.5px; line-height:1.6; padding:11px 13px; border-radius:9px;
+  }
+  .login-footnote{margin-top:14px; font-size:11px; color:var(--text-muted); text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="login-overlay">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="logo">S</div>
+      <div>
+        <div class="login-title">STOKA</div>
+        <div class="login-sub">Toko ATK Barokah Jaya</div>
+      </div>
+    </div>
+    <div class="ruler"></div>
+
+    <div class="login-view active" id="login-view-login">
+      <div class="login-heading">Masuk ke Sistem</div>
+      <div class="login-desc">Silakan masuk menggunakan akun yang terdaftar untuk mengakses data stok toko.</div>
+      <div class="login-error" id="login-error"></div>
+      <form id="form-login">
+        <div class="field"><label>Username</label><input required id="login-username" autocomplete="username" placeholder="mis. admin1"></div>
+        <div class="field" style="margin-top:12px;"><label>Kata Sandi</label><input required type="password" id="login-password" autocomplete="current-password" placeholder="••••••••"></div>
+        <button type="submit" class="btn accent" style="width:100%; justify-content:center; margin-top:18px; padding:12px;">Masuk</button>
+      </form>
+      <div class="login-switch">Belum punya akun? <a id="link-to-register">Daftar di sini</a></div>
+      <div class="login-hint">
+        <b>Akun demo:</b><br>
+        admin1 / admin123 (Admin) · kasir1 / kasir123 (Kasir) · owner / owner123 (Pemilik Toko)
+      </div>
+    </div>
+
+    <div class="login-view" id="login-view-register">
+      <div class="login-heading">Daftar Akun Baru</div>
+      <div class="login-desc">Buat akun untuk mulai menggunakan STOKA. Akun baru terdaftar dengan peran Kasir.</div>
+      <div class="login-error" id="register-error"></div>
+      <div class="login-success" id="register-success" style="display:none;"></div>
+      <form id="form-register">
+        <div class="field"><label>Nama Lengkap</label><input required id="register-nama" autocomplete="name" placeholder="Nama Anda"></div>
+        <div class="field" style="margin-top:12px;"><label>Username</label><input required id="register-username" autocomplete="username" placeholder="mis. budi123"></div>
+        <div class="field" style="margin-top:12px;"><label>Kata Sandi</label><input required type="password" id="register-password" minlength="4" autocomplete="new-password" placeholder="minimal 4 karakter"></div>
+        <div class="field" style="margin-top:12px;"><label>Konfirmasi Kata Sandi</label><input required type="password" id="register-password-confirm" minlength="4" autocomplete="new-password" placeholder="ulangi kata sandi"></div>
+        <button type="submit" class="btn accent" style="width:100%; justify-content:center; margin-top:18px; padding:12px;">Daftar</button>
+      </form>
+      <div class="login-switch">Sudah punya akun? <a id="link-to-login">Masuk di sini</a></div>
+    </div>
+
+    <div class="login-footnote">🔒 Data disimpan lokal di perangkat ini &amp; tidak dikirim ke server mana pun.</div>
+  </div>
+</div>
+
+<aside class="sidebar">
+  <div class="brand"><div class="logo">S</div><span>STOKA <small>Toko ATK Barokah Jaya</small></span></div>
+  <nav>
+    <button class="nav-item active" data-view="dashboard"><span class="num">1</span><span class="label-text">Dashboard</span></button>
+    <button class="nav-item" data-view="master"><span class="num">2</span><span class="label-text">Master Data</span></button>
+    <button class="nav-item" data-view="transaksi"><span class="num">3</span><span class="label-text">Transaksi</span></button>
+    <button class="nav-item" data-view="inventori"><span class="num">4</span><span class="label-text">Inventori &amp; Gudang</span></button>
+    <button class="nav-item" data-view="laporan"><span class="num">5</span><span class="label-text">Laporan</span></button>
+    <button class="nav-item" data-view="pengaturan"><span class="num">6</span><span class="label-text">Pengaturan</span></button>
+    <button class="nav-item" data-view="keamanan"><span class="num">7</span><span class="label-text">Privasi &amp; Keamanan</span></button>
+  </nav>
+  <div class="sidebar-foot">
+    Login sebagai <b id="sidebar-user-name" style="color:#fff">-</b><br>
+    Peran: <span id="sidebar-user-role">-</span><br>
+    Data tersimpan lokal di browser ini.
+    <button class="btn ghost sm" id="btn-logout" style="width:100%; margin-top:10px; border-color:rgba(255,255,255,.18); color:#fff;">Keluar</button>
+  </div>
+</aside>
+
+<main>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view active" id="view-dashboard">
+    <div class="topbar">
+      <div>
+        <div class="page-title">Ikhtisar Persediaan</div>
+        <div class="page-sub">Ringkasan operasional Toko ATK secara real-time</div>
+      </div>
+      <span class="badge-live"><span class="dot"></span> Data tersinkron di perangkat ini</span>
+    </div>
+    <div class="ruler"></div>
+
+    <div class="cards">
+      <div class="card accent-ink">
+        <div class="label">Total Item Terdaftar</div>
+        <div class="value" id="stat-total-item">0</div>
+        <div class="hint">jumlah SKU aktif pada Master Data Barang</div>
+      </div>
+      <div class="card accent-green">
+        <div class="label">Omzet Hari Ini</div>
+        <div class="value" id="stat-omzet">Rp 0</div>
+        <div class="hint" id="stat-omzet-hint">dari transaksi barang keluar hari ini</div>
+      </div>
+      <div class="card accent-red">
+        <div class="label">Stok Kritis (&lt; batas minimum)</div>
+        <div class="value" id="stat-kritis">0<span class="unit">item SKU</span></div>
+        <div class="hint">perlu segera dipesan ulang ke supplier</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Jurnal Transaksi Real-time (5 Terakhir)</h2>
+        <button class="btn ghost sm" data-view-link="transaksi">+ Catat transaksi</button>
+      </div>
+      <div class="section-note">Menampilkan gabungan transaksi barang masuk &amp; barang keluar terbaru.</div>
+      <table>
+        <thead><tr><th>Waktu</th><th>ID Transaksi</th><th>Jenis</th><th>Rincian Item</th><th class="num">Total Nilai</th></tr></thead>
+        <tbody id="tbl-journal"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Barang Mendekati Stok Minimum</h2></div>
+      <table>
+        <thead><tr><th>Barang</th><th>Kategori</th><th class="num">Stok</th><th class="num">Batas Minimum</th><th>Status</th></tr></thead>
+        <tbody id="tbl-lowstock"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= MASTER DATA ================= -->
+  <section class="view" id="view-master">
+    <div class="topbar">
+      <div><div class="page-title">Master Data</div><div class="page-sub">Kelola data Barang, Kategori, dan Supplier</div></div>
+    </div>
+    <div class="ruler"></div>
+    <div class="tabs" id="master-tabs">
+      <div class="tab active" data-tab="barang">Barang</div>
+      <div class="tab" data-tab="kategori">Kategori</div>
+      <div class="tab" data-tab="supplier">Supplier</div>
+    </div>
+
+    <div id="master-barang" class="master-pane">
+      <div class="panel">
+        <div class="panel-head"><h2>Tambah / Ubah Barang</h2></div>
+        <form id="form-barang" class="form-grid">
+          <input type="hidden" id="barang-id">
+          <div class="field"><label>Kode Barang</label><input required id="barang-kode" placeholder="ATK-011"></div>
+          <div class="field"><label>Nama Barang</label><input required id="barang-nama" placeholder="Pulpen Gel 0.5mm"></div>
+          <div class="field"><label>Kategori</label><select id="barang-kategori"></select></div>
+          <div class="field"><label>Supplier</label><select id="barang-supplier"></select></div>
+          <div class="field"><label>Satuan</label><input required id="barang-satuan" placeholder="pcs / lusin / rim"></div>
+          <div class="field"><label>Harga Jual (Rp)</label><input required type="number" id="barang-harga" min="0"></div>
+          <div class="field"><label>Stok Awal</label><input required type="number" id="barang-stok" min="0"></div>
+          <div class="field"><label>Stok Minimum</label><input required type="number" id="barang-stokmin" min="0"></div>
+          <div class="form-actions full">
+            <button type="submit" class="btn accent">Simpan Barang</button>
+            <button type="button" class="btn ghost" id="btn-reset-barang">Batal</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Daftar Barang</h2></div>
+        <table>
+          <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Supplier</th><th class="num">Harga Jual</th><th class="num">Stok</th><th></th></tr></thead>
+          <tbody id="tbl-barang"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="master-kategori" class="master-pane" style="display:none">
+      <div class="panel">
+        <div class="panel-head"><h2>Tambah Kategori</h2></div>
+        <form id="form-kategori" class="form-grid">
+          <div class="field full"><label>Nama Kategori</label><input required id="kategori-nama" placeholder="Alat Tulis"></div>
+          <div class="form-actions full"><button class="btn accent" type="submit">Simpan Kategori</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Daftar Kategori</h2></div>
+        <table><thead><tr><th>Nama Kategori</th><th class="num">Jumlah Barang</th><th></th></tr></thead><tbody id="tbl-kategori"></tbody></table>
+      </div>
+    </div>
+
+    <div id="master-supplier" class="master-pane" style="display:none">
+      <div class="panel">
+        <div class="panel-head"><h2>Tambah Supplier</h2></div>
+        <form id="form-supplier" class="form-grid">
+          <div class="field"><label>Nama Supplier</label><input required id="supplier-nama" placeholder="CV Sumber Kertas"></div>
+          <div class="field"><label>Kontak</label><input required id="supplier-kontak" placeholder="08123456789"></div>
+          <div class="form-actions full"><button class="btn accent" type="submit">Simpan Supplier</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Daftar Supplier</h2></div>
+        <table><thead><tr><th>Nama Supplier</th><th>Kontak</th><th></th></tr></thead><tbody id="tbl-supplier"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRANSAKSI ================= -->
+  <section class="view" id="view-transaksi">
+    <div class="topbar"><div><div class="page-title">Transaksi</div><div class="page-sub">Catat barang masuk (pembelian) &amp; barang keluar (penjualan)</div></div></div>
+    <div class="ruler"></div>
+    <div class="tabs" id="trx-tabs">
+      <div class="tab active" data-tab="keluar">Barang Keluar (Penjualan)</div>
+      <div class="tab" data-tab="masuk">Barang Masuk (Pembelian)</div>
+    </div>
+
+    <div id="trx-keluar" class="trx-pane">
+      <div class="panel">
+        <div class="panel-head"><h2>Form Barang Keluar</h2></div>
+        <form id="form-keluar" class="form-grid">
+          <div class="field"><label>Barang</label><select id="keluar-barang"></select></div>
+          <div class="field"><label>Qty</label><input required type="number" id="keluar-qty" min="1" value="1"></div>
+          <div class="field full"><label>Pelanggan (opsional)</label><input id="keluar-pelanggan" placeholder="Umum"></div>
+          <div class="form-actions full"><button class="btn accent" type="submit">Catat Penjualan</button></div>
+        </form>
+      </div>
+    </div>
+    <div id="trx-masuk" class="trx-pane" style="display:none">
+      <div class="panel">
+        <div class="panel-head"><h2>Form Barang Masuk</h2></div>
+        <form id="form-masuk" class="form-grid">
+          <div class="field"><label>Barang</label><select id="masuk-barang"></select></div>
+          <div class="field"><label>Qty</label><input required type="number" id="masuk-qty" min="1" value="1"></div>
+          <div class="field full"><label>No. Faktur (opsional)</label><input id="masuk-faktur" placeholder="INV-00123"></div>
+          <div class="form-actions full"><button class="btn accent" type="submit">Catat Barang Masuk</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Riwayat Transaksi</h2></div>
+      <table>
+        <thead><tr><th>Waktu</th><th>ID Transaksi</th><th>Jenis</th><th>Rincian Item</th><th class="num">Total Nilai</th></tr></thead>
+        <tbody id="tbl-riwayat"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= INVENTORI ================= -->
+  <section class="view" id="view-inventori">
+    <div class="topbar"><div><div class="page-title">Inventori &amp; Gudang</div><div class="page-sub">Pantau stok setiap barang dan lakukan stok opname</div></div></div>
+    <div class="ruler"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Stok Saat Ini</h2></div>
+      <table>
+        <thead><tr><th>Kode</th><th>Barang</th><th>Kategori</th><th class="num">Stok Sistem</th><th class="num">Stok Minimum</th><th>Status</th><th>Stok Opname</th></tr></thead>
+        <tbody id="tbl-inventori"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= LAPORAN ================= -->
+  <section class="view" id="view-laporan">
+    <div class="topbar"><div><div class="page-title">Laporan</div><div class="page-sub">Laporan stok, barang masuk, dan barang keluar berdasarkan periode</div></div></div>
+    <div class="ruler"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Filter Laporan</h2></div>
+      <form id="form-laporan" class="form-grid">
+        <div class="field"><label>Jenis Laporan</label>
+          <select id="laporan-jenis">
+            <option value="semua">Semua Transaksi</option>
+            <option value="masuk">Barang Masuk</option>
+            <option value="keluar">Barang Keluar</option>
+          </select>
+        </div>
+        <div class="field"><label>Dari Tanggal</label><input type="date" id="laporan-dari"></div>
+        <div class="field"><label>Sampai Tanggal</label><input type="date" id="laporan-sampai"></div>
+        <div class="form-actions full">
+          <button type="submit" class="btn accent">Tampilkan</button>
+          <button type="button" id="btn-export" class="btn ghost">Unduh CSV</button>
+        </div>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Hasil Laporan <span id="laporan-count" class="section-note"></span></h2></div>
+      <table>
+        <thead><tr><th>Waktu</th><th>ID Transaksi</th><th>Jenis</th><th>Rincian Item</th><th class="num">Total Nilai</th></tr></thead>
+        <tbody id="tbl-laporan"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= PENGATURAN ================= -->
+  <section class="view" id="view-pengaturan">
+    <div class="topbar"><div><div class="page-title">Pengaturan</div><div class="page-sub">Manajemen pengguna &amp; hak akses (Security and Control Design)</div></div></div>
+    <div class="ruler"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Tambah Pengguna</h2></div>
+      <form id="form-user" class="form-grid">
+        <div class="field"><label>Nama</label><input required id="user-nama" placeholder="Nama pengguna"></div>
+        <div class="field"><label>Role</label>
+          <select id="user-role"><option>Admin</option><option>Kasir</option><option>Pemilik Toko</option></select>
+        </div>
+        <div class="field"><label>Username</label><input required id="user-username" placeholder="username login"></div>
+        <div class="field"><label>Kata Sandi Awal</label><input required type="password" id="user-password" minlength="4" placeholder="minimal 4 karakter"></div>
+        <div class="form-actions full"><button class="btn accent" type="submit">Simpan Pengguna</button></div>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Daftar Pengguna &amp; Hak Akses</h2></div>
+      <table>
+        <thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th><th></th></tr></thead>
+        <tbody id="tbl-user"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= PRIVASI & KEAMANAN ================= -->
+  <section class="view" id="view-keamanan">
+    <div class="topbar"><div><div class="page-title">Privasi &amp; Keamanan</div><div class="page-sub">Kelola kata sandi, sesi login, dan privasi data akun Anda</div></div></div>
+    <div class="ruler"></div>
+
+    <div class="cards">
+      <div class="card accent-ink">
+        <div class="label">Login Sebagai</div>
+        <div class="value" id="sec-current-user" style="font-size:19px;">-</div>
+        <div class="hint" id="sec-current-role">-</div>
+      </div>
+      <div class="card accent-green">
+        <div class="label">Status Sesi</div>
+        <div class="value" style="font-size:19px; color:var(--green);">Aktif</div>
+        <div class="hint">Keluar otomatis setelah <span id="sec-timeout-hint">30</span> menit tanpa aktivitas</div>
+      </div>
+      <div class="card accent-red">
+        <div class="label">Percobaan Login Gagal</div>
+        <div class="value" id="sec-failed-count">0<span class="unit">30 log terakhir</span></div>
+        <div class="hint">pantau aktivitas mencurigakan pada akun</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Ubah Kata Sandi</h2></div>
+      <div class="section-note">Gunakan kata sandi yang kuat dan jangan bagikan ke siapa pun.</div>
+      <form id="form-password" class="form-grid">
+        <div class="field full"><label>Kata Sandi Saat Ini</label><input required type="password" id="pwd-lama"></div>
+        <div class="field"><label>Kata Sandi Baru</label><input required type="password" id="pwd-baru" minlength="4"></div>
+        <div class="field"><label>Konfirmasi Kata Sandi Baru</label><input required type="password" id="pwd-konfirmasi" minlength="4"></div>
+        <div class="form-actions full"><button type="submit" class="btn accent">Simpan Kata Sandi</button></div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Pengaturan Sesi</h2></div>
+      <div class="section-note">Atur durasi tidak aktif sebelum sistem otomatis mengeluarkan Anda (auto-logout).</div>
+      <form id="form-timeout" class="form-grid">
+        <div class="field"><label>Auto-logout (menit)</label><input required type="number" id="timeout-menit" min="5" max="120"></div>
+        <div class="form-actions full"><button type="submit" class="btn ghost">Simpan Pengaturan</button></div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Log Aktivitas Login</h2></div>
+      <div class="section-note">Riwayat percobaan login pada aplikasi ini (tersimpan lokal di perangkat ini).</div>
+      <table>
+        <thead><tr><th>Waktu</th><th>Username</th><th>Status</th></tr></thead>
+        <tbody id="tbl-loginlog"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Privasi Data</h2></div>
+      <div class="section-note">Seluruh data (barang, transaksi, pengguna) disimpan secara lokal di penyimpanan browser (localStorage) perangkat ini dan tidak dikirim ke server mana pun. Menghapus data browser atau menekan tombol di bawah akan menghapus seluruh data secara permanen.</div>
+      <div class="row-actions" style="margin-bottom:20px;">
+        <button class="btn ghost sm" id="btn-backup-data">Unduh Cadangan Data (JSON)</button>
+        <button class="btn danger sm" id="btn-wipe-data">Hapus Seluruh Data Aplikasi</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA LAYER (localStorage-backed, simulasi database) ============ */
+const STORE_KEY = 'stoka_atk_data_v1';
+
+function seedData(){
+  const kategori = [
+    {id:'K1', nama:'Alat Tulis'},
+    {id:'K2', nama:'Kertas & Buku'},
+    {id:'K3', nama:'Peralatan Kantor'},
+  ];
+  const supplier = [
+    {id:'S1', nama:'CV Sumber Kertas', kontak:'0812-1111-2222'},
+    {id:'S2', nama:'PD Alat Tulis Jaya', kontak:'0813-3333-4444'},
+  ];
+  const barang = [
+    {id:'B1', kode:'ATK-001', nama:'Pulpen Gel 0.5mm', kategoriId:'K1', supplierId:'S2', satuan:'pcs', harga:3500, stok:120, stokMin:30},
+    {id:'B2', kode:'ATK-002', nama:'Buku Tulis 38 Lembar', kategoriId:'K2', supplierId:'S1', satuan:'pcs', harga:4000, stok:80, stokMin:25},
+    {id:'B3', kode:'ATK-003', nama:'Kertas HVS A4 80gr', kategoriId:'K2', supplierId:'S1', satuan:'rim', harga:52000, stok:18, stokMin:10},
+    {id:'B4', kode:'ATK-004', nama:'Spidol Whiteboard', kategoriId:'K1', supplierId:'S2', satuan:'pcs', harga:6500, stok:12, stokMin:15},
+    {id:'B5', kode:'ATK-005', nama:'Map Plastik Snelhecter', kategoriId:'K3', supplierId:'S2', satuan:'pcs', harga:2500, stok:60, stokMin:20},
+    {id:'B6', kode:'ATK-006', nama:'Stapler No. 10', kategoriId:'K3', supplierId:'S2', satuan:'pcs', harga:15000, stok:8, stokMin:10},
+  ];
+  const now = Date.now();
+  const transaksi = [
+    {id:'TRX-88401', tipe:'keluar', waktu: now - 1000*60*20, items:[{barangId:'B1', qty:5}], total:17500},
+    {id:'TRX-88402', tipe:'keluar', waktu: now - 1000*60*55, items:[{barangId:'B2', qty:3}], total:12000},
+    {id:'TRX-88403', tipe:'masuk',  waktu: now - 1000*60*120, items:[{barangId:'B3', qty:20}], total:0},
+    {id:'TRX-88404', tipe:'keluar', waktu: now - 1000*60*200, items:[{barangId:'B5', qty:4},{barangId:'B1', qty:2}], total:17000},
+    {id:'TRX-88405', tipe:'keluar', waktu: now - 1000*60*400, items:[{barangId:'B6', qty:1}], total:15000},
+  ];
+  const users = [
+    {id:'U1', nama:'Sri Wahyuni', username:'admin1', role:'Admin', aktif:true, password:'admin123'},
+    {id:'U2', nama:'Budi Santoso', username:'kasir1', role:'Kasir', aktif:true, password:'kasir123'},
+    {id:'U3', nama:'Hendra Wijaya', username:'owner', role:'Pemilik Toko', aktif:true, password:'owner123'},
+  ];
+  const security = {loginLog:[], autoLogoutMinutes:30};
+  return {kategori, supplier, barang, transaksi, users, security};
+}
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(!d.security) d.security = {loginLog:[], autoLogoutMinutes:30};
+      d.users.forEach(u=>{ if(!u.password) u.password = 'atk123'; });
+      return d;
+    }
+  }catch(e){}
+  const seeded = seedData();
+  saveData(seeded);
+  return seeded;
+}
+function saveData(d){ localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+
+let DB = loadData();
+let currentUser = null;
+
+/* ============ HELPERS ============ */
+const rupiah = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const fmtTime = ts => new Date(ts).toLocaleString('id-ID', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+const barangById = id => DB.barang.find(b=>b.id===id);
+const kategoriById = id => DB.kategori.find(k=>k.id===id);
+const supplierById = id => DB.supplier.find(s=>s.id===id);
+function uid(prefix){ return prefix + '-' + Math.floor(10000+Math.random()*89999); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function rincianText(trx){
+  return trx.items.map(it=>{
+    const b = barangById(it.barangId);
+    return (b? b.nama : 'Barang dihapus') + ' (' + it.qty + ')';
+  }).join(', ');
+}
+function isToday(ts){
+  const d = new Date(ts), t = new Date();
+  return d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+}
+
+/* ============ AUTH / LOGIN / SESSION ============ */
+const SESSION_KEY = 'stoka_session_user';
+
+function checkSession(){
+  const uid = sessionStorage.getItem(SESSION_KEY);
+  if(uid){
+    const u = DB.users.find(x=>x.id===uid && x.aktif);
+    if(u){ currentUser = u; showApp(); return; }
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+  showLogin();
+}
+function showApp(){
+  document.body.classList.add('authed');
+  updateSidebarUser();
+  renderAll();
+  resetInactivityTimer();
+}
+function showLogin(){
+  document.body.classList.remove('authed');
+  clearTimeout(window.__inactivityT);
+  setTimeout(()=>{ const el=document.getElementById('login-username'); if(el) el.focus(); }, 50);
+}
+function logLoginAttempt(username, success){
+  DB.security.loginLog.unshift({waktu:Date.now(), username, status: success?'berhasil':'gagal'});
+  DB.security.loginLog = DB.security.loginLog.slice(0,30);
+  saveData(DB);
+}
+document.getElementById('form-login').addEventListener('submit', e=>{
+  e.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  const u = DB.users.find(x=>x.username===username);
+  if(u && u.password===password && u.aktif){
+    currentUser = u;
+    sessionStorage.setItem(SESSION_KEY, u.id);
+    logLoginAttempt(username, true);
+    errEl.style.display='none';
+    document.getElementById('form-login').reset();
+    showApp();
+    toast('Selamat datang, ' + u.nama);
+  }else{
+    let msg = 'Username atau kata sandi salah.';
+    if(u && !u.aktif) msg = 'Akun ini telah dinonaktifkan. Hubungi Admin.';
+    errEl.textContent = msg;
+    errEl.style.display='block';
+    logLoginAttempt(username || '(kosong)', false);
+  }
+});
+/* Switch between login & register views */
+function showLoginView(which){
+  document.getElementById('login-view-login').classList.toggle('active', which==='login');
+  document.getElementById('login-view-register').classList.toggle('active', which==='register');
+  document.getElementById('login-error').style.display='none';
+  document.getElementById('register-error').style.display='none';
+  document.getElementById('register-success').style.display='none';
+}
+document.getElementById('link-to-register').addEventListener('click', ()=> showLoginView('register'));
+document.getElementById('link-to-login').addEventListener('click', ()=> showLoginView('login'));
+
+/* Registrasi akun baru (peran default: Kasir) */
+document.getElementById('form-register').addEventListener('submit', e=>{
+  e.preventDefault();
+  const nama = document.getElementById('register-nama').value.trim();
+  const username = document.getElementById('register-username').value.trim();
+  const password = document.getElementById('register-password').value;
+  const confirm = document.getElementById('register-password-confirm').value;
+  const errEl = document.getElementById('register-error');
+  const okEl = document.getElementById('register-success');
+  errEl.style.display='none'; okEl.style.display='none';
+
+  if(!nama || !username){ errEl.textContent='Nama dan username wajib diisi.'; errEl.style.display='block'; return; }
+  if(DB.users.some(u=>u.username.toLowerCase()===username.toLowerCase())){
+    errEl.textContent='Username sudah digunakan, silakan pilih username lain.'; errEl.style.display='block'; return;
+  }
+  if(password.length<4){ errEl.textContent='Kata sandi minimal 4 karakter.'; errEl.style.display='block'; return; }
+  if(password!==confirm){ errEl.textContent='Konfirmasi kata sandi tidak cocok.'; errEl.style.display='block'; return; }
+
+  const newUser = {id: uid('U'), nama, username, role:'Kasir', password, aktif:true};
+  DB.users.push(newUser);
+  saveData(DB);
+
+  okEl.textContent = 'Akun berhasil dibuat! Anda akan masuk secara otomatis...';
+  okEl.style.display='block';
+  document.getElementById('form-register').reset();
+
+  currentUser = newUser;
+  sessionStorage.setItem(SESSION_KEY, newUser.id);
+  logLoginAttempt(username, true);
+  setTimeout(()=>{
+    showLoginView('login');
+    showApp();
+    toast('Selamat datang, ' + newUser.nama + '! Akun Anda berhasil dibuat.');
+  }, 900);
+});
+
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  currentUser = null;
+  clearTimeout(window.__inactivityT);
+  showLogin();
+  toast('Anda telah keluar');
+}
+document.getElementById('btn-logout').addEventListener('click', ()=>{
+  if(confirm('Keluar dari sesi ini?')) logout();
+});
+function updateSidebarUser(){
+  if(!currentUser) return;
+  document.getElementById('sidebar-user-name').textContent = currentUser.nama;
+  document.getElementById('sidebar-user-role').textContent = currentUser.role;
+}
+/* Auto-logout setelah tidak ada aktivitas, sesuai pengaturan di Privasi & Keamanan */
+function resetInactivityTimer(){
+  clearTimeout(window.__inactivityT);
+  if(!currentUser) return;
+  const mins = (DB.security && DB.security.autoLogoutMinutes) || 30;
+  window.__inactivityT = setTimeout(()=>{
+    logout();
+    toast('Sesi berakhir karena tidak ada aktivitas');
+  }, mins*60*1000);
+}
+['mousemove','keydown','click','scroll'].forEach(evt=>{
+  document.addEventListener(evt, ()=>{ if(currentUser) resetInactivityTimer(); });
+});
+
+/* ============ NAVIGATION ============ */
+document.querySelectorAll('.nav-item').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchView(btn.dataset.view));
+});
+document.querySelectorAll('[data-view-link]').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchView(btn.dataset.viewLink));
+});
+function switchView(name){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', v.id === 'view-'+name));
+  renderAll();
+}
+
+/* Tabs: master data */
+document.querySelectorAll('#master-tabs .tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('#master-tabs .tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('.master-pane').forEach(p=>p.style.display='none');
+    document.getElementById('master-'+t.dataset.tab).style.display='block';
+  });
+});
+/* Tabs: transaksi */
+document.querySelectorAll('#trx-tabs .tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('#trx-tabs .tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('.trx-pane').forEach(p=>p.style.display='none');
+    document.getElementById('trx-'+t.dataset.tab).style.display='block';
+  });
+});
+
+/* ============ RENDER: DASHBOARD ============ */
+function renderDashboard(){
+  document.getElementById('stat-total-item').textContent = DB.barang.length;
+
+  const omzetHariIni = DB.transaksi
+    .filter(t=>t.tipe==='keluar' && isToday(t.waktu))
+    .reduce((s,t)=>s+t.total,0);
+  document.getElementById('stat-omzet').textContent = rupiah(omzetHariIni);
+
+  const kritis = DB.barang.filter(b=>b.stok < b.stokMin);
+  document.getElementById('stat-kritis').innerHTML = kritis.length + '<span class="unit">item SKU</span>';
+
+  const sorted = [...DB.transaksi].sort((a,b)=>b.waktu-a.waktu).slice(0,5);
+  document.getElementById('tbl-journal').innerHTML = sorted.map(t=>`
+    <tr>
+      <td>${fmtTime(t.waktu)}</td>
+      <td><span class="id-tag">${t.id}</span></td>
+      <td><span class="pill ${t.tipe==='masuk'?'pill-masuk':'pill-keluar'}">${t.tipe==='masuk'?'Barang Masuk':'Barang Keluar'}</span></td>
+      <td>${rincianText(t)}</td>
+      <td class="num">${t.tipe==='keluar' ? rupiah(t.total) : '—'}</td>
+    </tr>`).join('') || `<tr><td colspan="5" class="empty">Belum ada transaksi.</td></tr>`;
+
+  document.getElementById('tbl-lowstock').innerHTML = kritis.map(b=>`
+    <tr>
+      <td>${b.nama}</td>
+      <td>${kategoriById(b.kategoriId)?.nama||'-'}</td>
+      <td class="num">${b.stok} ${b.satuan}</td>
+      <td class="num">${b.stokMin} ${b.satuan}</td>
+      <td><span class="pill pill-low">Stok Kritis</span></td>
+    </tr>`).join('') || `<tr><td colspan="5" class="empty">Semua stok dalam kondisi aman.</td></tr>`;
+}
+
+/* ============ RENDER: MASTER DATA ============ */
+function fillSelect(sel, arr, valueKey, labelFn, placeholder){
+  sel.innerHTML = (placeholder?`<option value="">${placeholder}</option>`:'') +
+    arr.map(x=>`<option value="${x[valueKey]}">${labelFn(x)}</option>`).join('');
+}
+
+function renderMaster(){
+  fillSelect(document.getElementById('barang-kategori'), DB.kategori, 'id', k=>k.nama);
+  fillSelect(document.getElementById('barang-supplier'), DB.supplier, 'id', s=>s.nama);
+
+  document.getElementById('tbl-barang').innerHTML = DB.barang.map(b=>`
+    <tr>
+      <td class="mono">${b.kode}</td>
+      <td>${b.nama}</td>
+      <td>${kategoriById(b.kategoriId)?.nama||'-'}</td>
+      <td>${supplierById(b.supplierId)?.nama||'-'}</td>
+      <td class="num">${rupiah(b.harga)}</td>
+      <td class="num">${b.stok} ${b.satuan}</td>
+      <td class="row-actions">
+        <button class="btn ghost sm" onclick="editBarang('${b.id}')">Ubah</button>
+        <button class="btn danger sm" onclick="deleteBarang('${b.id}')">Hapus</button>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="7" class="empty">Belum ada data barang.</td></tr>`;
+
+  document.getElementById('tbl-kategori').innerHTML = DB.kategori.map(k=>`
+    <tr><td>${k.nama}</td><td class="num">${DB.barang.filter(b=>b.kategoriId===k.id).length}</td>
+    <td class="row-actions"><button class="btn danger sm" onclick="deleteKategori('${k.id}')">Hapus</button></td></tr>
+  `).join('') || `<tr><td colspan="3" class="empty">Belum ada kategori.</td></tr>`;
+
+  document.getElementById('tbl-supplier').innerHTML = DB.supplier.map(s=>`
+    <tr><td>${s.nama}</td><td>${s.kontak}</td>
+    <td class="row-actions"><button class="btn danger sm" onclick="deleteSupplier('${s.id}')">Hapus</button></td></tr>
+  `).join('') || `<tr><td colspan="3" class="empty">Belum ada supplier.</td></tr>`;
+}
+
+document.getElementById('form-barang').addEventListener('submit', e=>{
+  e.preventDefault();
+  const id = document.getElementById('barang-id').value;
+  const payload = {
+    kode: document.getElementById('barang-kode').value.trim(),
+    nama: document.getElementById('barang-nama').value.trim(),
+    kategoriId: document.getElementById('barang-kategori').value,
+    supplierId: document.getElementById('barang-supplier').value,
+    satuan: document.getElementById('barang-satuan').value.trim(),
+    harga: Number(document.getElementById('barang-harga').value),
+    stok: Number(document.getElementById('barang-stok').value),
+    stokMin: Number(document.getElementById('barang-stokmin').value),
+  };
+  if(id){
+    Object.assign(barangById(id), payload);
+    toast('Barang berhasil diperbarui');
+  }else{
+    DB.barang.push({id: uid('B'), ...payload});
+    toast('Barang baru berhasil ditambahkan');
+  }
+  saveData(DB);
+  e.target.reset();
+  document.getElementById('barang-id').value='';
+  renderAll();
+});
+document.getElementById('btn-reset-barang').addEventListener('click', ()=>{
+  document.getElementById('form-barang').reset();
+  document.getElementById('barang-id').value='';
+});
+function editBarang(id){
+  const b = barangById(id);
+  document.getElementById('barang-id').value = b.id;
+  document.getElementById('barang-kode').value = b.kode;
+  document.getElementById('barang-nama').value = b.nama;
+  document.getElementById('barang-kategori').value = b.kategoriId;
+  document.getElementById('barang-supplier').value = b.supplierId;
+  document.getElementById('barang-satuan').value = b.satuan;
+  document.getElementById('barang-harga').value = b.harga;
+  document.getElementById('barang-stok').value = b.stok;
+  document.getElementById('barang-stokmin').value = b.stokMin;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function deleteBarang(id){
+  if(!confirm('Hapus barang ini?')) return;
+  DB.barang = DB.barang.filter(b=>b.id!==id);
+  saveData(DB); toast('Barang dihapus'); renderAll();
+}
+function deleteKategori(id){
+  DB.kategori = DB.kategori.filter(k=>k.id!==id);
+  saveData(DB); toast('Kategori dihapus'); renderAll();
+}
+function deleteSupplier(id){
+  DB.supplier = DB.supplier.filter(s=>s.id!==id);
+  saveData(DB); toast('Supplier dihapus'); renderAll();
+}
+document.getElementById('form-kategori').addEventListener('submit', e=>{
+  e.preventDefault();
+  DB.kategori.push({id:uid('K'), nama:document.getElementById('kategori-nama').value.trim()});
+  saveData(DB); e.target.reset(); toast('Kategori ditambahkan'); renderAll();
+});
+document.getElementById('form-supplier').addEventListener('submit', e=>{
+  e.preventDefault();
+  DB.supplier.push({id:uid('S'), nama:document.getElementById('supplier-nama').value.trim(), kontak:document.getElementById('supplier-kontak').value.trim()});
+  saveData(DB); e.target.reset(); toast('Supplier ditambahkan'); renderAll();
+});
+
+/* ============ RENDER: TRANSAKSI ============ */
+function renderTransaksi(){
+  fillSelect(document.getElementById('keluar-barang'), DB.barang, 'id', b=>`${b.nama} (stok: ${b.stok})`);
+  fillSelect(document.getElementById('masuk-barang'), DB.barang, 'id', b=>b.nama);
+  const sorted = [...DB.transaksi].sort((a,b)=>b.waktu-a.waktu);
+  document.getElementById('tbl-riwayat').innerHTML = sorted.map(t=>`
+    <tr>
+      <td>${fmtTime(t.waktu)}</td>
+      <td><span class="id-tag">${t.id}</span></td>
+      <td><span class="pill ${t.tipe==='masuk'?'pill-masuk':'pill-keluar'}">${t.tipe==='masuk'?'Barang Masuk':'Barang Keluar'}</span></td>
+      <td>${rincianText(t)}</td>
+      <td class="num">${t.tipe==='keluar' ? rupiah(t.total) : '—'}</td>
+    </tr>`).join('') || `<tr><td colspan="5" class="empty">Belum ada transaksi.</td></tr>`;
+}
+document.getElementById('form-keluar').addEventListener('submit', e=>{
+  e.preventDefault();
+  const barangId = document.getElementById('keluar-barang').value;
+  const qty = Number(document.getElementById('keluar-qty').value);
+  const b = barangById(barangId);
+  if(!b) return toast('Pilih barang terlebih dahulu');
+  if(qty > b.stok){ toast('Stok tidak mencukupi untuk transaksi ini'); return; }
+  b.stok -= qty;
+  const total = qty * b.harga;
+  DB.transaksi.push({id:uid('TRX'), tipe:'keluar', waktu:Date.now(), items:[{barangId, qty}], total});
+  saveData(DB); e.target.reset(); document.getElementById('keluar-qty').value=1;
+  toast('Penjualan tercatat, stok diperbarui otomatis');
+  renderAll();
+});
+document.getElementById('form-masuk').addEventListener('submit', e=>{
+  e.preventDefault();
+  const barangId = document.getElementById('masuk-barang').value;
+  const qty = Number(document.getElementById('masuk-qty').value);
+  const b = barangById(barangId);
+  if(!b) return toast('Pilih barang terlebih dahulu');
+  b.stok += qty;
+  DB.transaksi.push({id:uid('TRX'), tipe:'masuk', waktu:Date.now(), items:[{barangId, qty}], total:0});
+  saveData(DB); e.target.reset(); document.getElementById('masuk-qty').value=1;
+  toast('Barang masuk tercatat, stok bertambah otomatis');
+  renderAll();
+});
+
+/* ============ RENDER: INVENTORI ============ */
+function renderInventori(){
+  document.getElementById('tbl-inventori').innerHTML = DB.barang.map(b=>{
+    const low = b.stok < b.stokMin;
+    return `<tr>
+      <td class="mono">${b.kode}</td>
+      <td>${b.nama}</td>
+      <td>${kategoriById(b.kategoriId)?.nama||'-'}</td>
+      <td class="num">${b.stok} ${b.satuan}</td>
+      <td class="num">${b.stokMin} ${b.satuan}</td>
+      <td><span class="pill ${low?'pill-low':'pill-ok'}">${low?'Kritis':'Aman'}</span></td>
+      <td class="row-actions">
+        <input type="number" id="opname-${b.id}" style="width:80px; padding:6px 8px; border:1px solid var(--border); border-radius:7px;" value="${b.stok}">
+        <button class="btn ghost sm" onclick="opname('${b.id}')">Sesuaikan</button>
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" class="empty">Belum ada data barang.</td></tr>`;
+}
+function opname(id){
+  const b = barangById(id);
+  const val = Number(document.getElementById('opname-'+id).value);
+  if(isNaN(val) || val < 0) return toast('Nilai stok tidak valid');
+  b.stok = val;
+  saveData(DB); toast('Stok opname disimpan untuk ' + b.nama); renderAll();
+}
+
+/* ============ RENDER: LAPORAN ============ */
+function renderLaporan(list){
+  const data = list || DB.transaksi;
+  const sorted = [...data].sort((a,b)=>b.waktu-a.waktu);
+  document.getElementById('laporan-count').textContent = `(${sorted.length} transaksi)`;
+  document.getElementById('tbl-laporan').innerHTML = sorted.map(t=>`
+    <tr>
+      <td>${fmtTime(t.waktu)}</td>
+      <td><span class="id-tag">${t.id}</span></td>
+      <td><span class="pill ${t.tipe==='masuk'?'pill-masuk':'pill-keluar'}">${t.tipe==='masuk'?'Barang Masuk':'Barang Keluar'}</span></td>
+      <td>${rincianText(t)}</td>
+      <td class="num">${t.tipe==='keluar' ? rupiah(t.total) : '—'}</td>
+    </tr>`).join('') || `<tr><td colspan="5" class="empty">Tidak ada transaksi pada periode ini.</td></tr>`;
+}
+document.getElementById('form-laporan').addEventListener('submit', e=>{
+  e.preventDefault();
+  const jenis = document.getElementById('laporan-jenis').value;
+  const dari = document.getElementById('laporan-dari').value;
+  const sampai = document.getElementById('laporan-sampai').value;
+  let list = [...DB.transaksi];
+  if(jenis!=='semua') list = list.filter(t=>t.tipe===jenis);
+  if(dari) list = list.filter(t=>t.waktu >= new Date(dari+'T00:00:00').getTime());
+  if(sampai) list = list.filter(t=>t.waktu <= new Date(sampai+'T23:59:59').getTime());
+  renderLaporan(list);
+});
+document.getElementById('btn-export').addEventListener('click', ()=>{
+  const rows = [['Waktu','ID Transaksi','Jenis','Rincian Item','Total Nilai']];
+  document.querySelectorAll('#tbl-laporan tr').forEach(tr=>{
+    const cells = [...tr.children].map(td=>td.textContent.trim());
+    if(cells.length===5) rows.push(cells);
+  });
+  const csv = rows.map(r=>r.map(c=>`"${c.replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'laporan_stok_atk.csv';
+  a.click();
+  toast('Laporan CSV diunduh');
+});
+
+/* ============ RENDER: PENGATURAN ============ */
+function renderUsers(){
+  document.getElementById('tbl-user').innerHTML = DB.users.map(u=>`
+    <tr>
+      <td>${u.nama}</td>
+      <td class="mono">${u.username}</td>
+      <td><span class="pill pill-masuk">${u.role}</span></td>
+      <td><span class="pill ${u.aktif?'pill-ok':'pill-low'}">${u.aktif?'Aktif':'Nonaktif'}</span></td>
+      <td class="row-actions">
+        <button class="btn ghost sm" onclick="toggleUser('${u.id}')">${u.aktif?'Nonaktifkan':'Aktifkan'}</button>
+        <button class="btn ghost sm" onclick="resetPassword('${u.id}')">Reset Sandi</button>
+      </td>
+    </tr>`).join('');
+}
+document.getElementById('form-user').addEventListener('submit', e=>{
+  e.preventDefault();
+  DB.users.push({
+    id: uid('U'),
+    nama: document.getElementById('user-nama').value.trim(),
+    username: document.getElementById('user-username').value.trim(),
+    role: document.getElementById('user-role').value,
+    password: document.getElementById('user-password').value,
+    aktif: true,
+  });
+  saveData(DB); e.target.reset(); toast('Pengguna baru ditambahkan'); renderAll();
+});
+function toggleUser(id){
+  const u = DB.users.find(x=>x.id===id);
+  u.aktif = !u.aktif;
+  saveData(DB); renderAll();
+}
+function resetPassword(id){
+  const u = DB.users.find(x=>x.id===id);
+  const np = prompt('Masukkan kata sandi baru untuk ' + u.nama + ':');
+  if(np===null) return;
+  if(np.length<4){ toast('Kata sandi minimal 4 karakter'); return; }
+  u.password = np;
+  saveData(DB); toast('Kata sandi ' + u.nama + ' berhasil direset');
+}
+
+/* ============ RENDER: PRIVASI & KEAMANAN ============ */
+function renderKeamanan(){
+  if(!currentUser) return;
+  document.getElementById('sec-current-user').textContent = currentUser.nama;
+  document.getElementById('sec-current-role').textContent = currentUser.role;
+  const mins = (DB.security && DB.security.autoLogoutMinutes) || 30;
+  document.getElementById('timeout-menit').value = mins;
+  document.getElementById('sec-timeout-hint').textContent = mins;
+  const log = (DB.security && DB.security.loginLog) || [];
+  document.getElementById('sec-failed-count').innerHTML = log.filter(l=>l.status==='gagal').length + '<span class="unit">30 log terakhir</span>';
+  document.getElementById('tbl-loginlog').innerHTML = log.map(l=>`
+    <tr>
+      <td>${fmtTime(l.waktu)}</td>
+      <td class="mono">${l.username}</td>
+      <td><span class="pill ${l.status==='berhasil'?'pill-ok':'pill-low'}">${l.status==='berhasil'?'Berhasil':'Gagal'}</span></td>
+    </tr>`).join('') || `<tr><td colspan="3" class="empty">Belum ada aktivitas login.</td></tr>`;
+}
+document.getElementById('form-password').addEventListener('submit', e=>{
+  e.preventDefault();
+  const lama = document.getElementById('pwd-lama').value;
+  const baru = document.getElementById('pwd-baru').value;
+  const konfirmasi = document.getElementById('pwd-konfirmasi').value;
+  if(currentUser.password !== lama){ toast('Kata sandi saat ini salah'); return; }
+  if(baru !== konfirmasi){ toast('Konfirmasi kata sandi baru tidak cocok'); return; }
+  currentUser.password = baru;
+  saveData(DB);
+  e.target.reset();
+  toast('Kata sandi berhasil diperbarui');
+});
+document.getElementById('form-timeout').addEventListener('submit', e=>{
+  e.preventDefault();
+  const mins = Number(document.getElementById('timeout-menit').value);
+  DB.security.autoLogoutMinutes = mins;
+  saveData(DB);
+  resetInactivityTimer();
+  toast('Durasi auto-logout diperbarui menjadi ' + mins + ' menit');
+  renderKeamanan();
+});
+document.getElementById('btn-backup-data').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'stoka_backup_' + Date.now() + '.json';
+  a.click();
+  toast('Cadangan data diunduh');
+});
+document.getElementById('btn-wipe-data').addEventListener('click', ()=>{
+  if(!confirm('Yakin ingin menghapus SELURUH data aplikasi? Tindakan ini tidak bisa dibatalkan.')) return;
+  localStorage.removeItem(STORE_KEY);
+  sessionStorage.removeItem(SESSION_KEY);
+  toast('Seluruh data telah dihapus. Memuat ulang...');
+  setTimeout(()=> location.reload(), 900);
+});
+
+/* ============ RENDER ALL ============ */
+function renderAll(){
+  if(!currentUser) return;
+  renderDashboard();
+  renderMaster();
+  renderTransaksi();
+  renderInventori();
+  renderLaporan();
+  renderUsers();
+  renderKeamanan();
+}
+checkSession();
+</script>
+</body>
+</html>
